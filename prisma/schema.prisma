@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id             Int                      @id @default(autoincrement())
+  productId      String                   @map("product_id")
+  skuId          String                   @unique @map("sku_id")
+  name           String
+  category       String
+  subcategory    String
+  brand          String
+  priceInr       Float                    @map("price_inr")
+  rating         Float
+  reviewCount    Int                      @map("review_count")
+  inventoryCount Int                      @map("inventory_count")
+  availability   String
+  isActive       Boolean                  @map("is_active")
+  catalogStatus  String                   @map("catalog_status")
+  color          String
+  material       String
+  room           String
+  style          String
+  unit           String
+  description    String
+  attributesJson Json                     @map("attributes_json")
+  searchKeywords String                   @map("search_keywords")
+  createdAt      DateTime                 @map("created_at")
+  search_vector  Unsupported("tsvector")? @default(dbgenerated("to_tsvector('english'::regconfig, ((((COALESCE(name, ''::text) || ' '::text) || COALESCE(description, ''::text)) || ' '::text) || COALESCE(search_keywords, ''::text)))"))
+
+  @@index([category])
+  @@index([subcategory])
+  @@index([brand])
+  @@index([priceInr])
+  @@index([rating])
+  @@index([availability])
+  @@index([catalogStatus])
+  @@index([isActive])
+  @@index([room])
+  @@index([color])
+  @@index([search_vector], map: "products_search_vector_gin", type: Gin)
+  @@map("products")
+}
+
+model SearchLog {
+  id             Int      @id @default(autoincrement())
+  query          String
+  mode           String
+  appliedFilters Json     @map("applied_filters")
+  resultCount    Int      @map("result_count")
+  aiUsed         Boolean  @map("ai_used")
+  responseTimeMs Int      @map("response_time_ms")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@map("search_logs")
+}
+
+model AiQueryInterpretation {
+  id            Int      @id @default(autoincrement())
+  queryHash     String   @unique @map("query_hash")
+  rawQuery      String   @map("raw_query")
+  parsedFilters Json     @map("parsed_filters")
+  filterHash    String   @map("filter_hash")
+  model         String
+  inputTokens   Int      @map("input_tokens")
+  outputTokens  Int      @map("output_tokens")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("ai_query_interpretations")
+}
